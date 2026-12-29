@@ -8,13 +8,15 @@
 @layer reset {
   *, *::before, *::after { box-sizing: border-box; }
   * { margin: 0; }
+  dialog { margin: auto; }   /* the line above would pin a dialog to the corner */
 
   body {
     min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
   }
 
-  img, picture, video, svg { display: block; max-width: 100%; }
+  img, picture, video, canvas, svg { display: block; max-width: 100%; }
+  img, video { height: auto; }
 
   input, button, textarea, select { font: inherit; color: inherit; }
 
@@ -54,6 +56,9 @@
     --colour-on-accent: #ffffff;
     --colour-error: var(--red-600);          /*  6.5:1 */
     --colour-focus: var(--green-700);
+    /* the select's arrow. A stroke inside a url() cannot read another custom
+       property, so each colour mode carries its own copy. */
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235c5c5c' stroke-width='2'/%3E%3C/svg%3E");
 
     /* fluid type: every middle value keeps a rem term, so it still
        responds to the visitor's own font-size setting. */
@@ -95,6 +100,8 @@
       --colour-on-accent: #10201a;
       --colour-error: #f2807a;
       --colour-focus: #6ec48f;
+      /* #a3adad, 7.8:1. The light mode's #5c5c5c is only 2.67:1 here. */
+      --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a3adad' stroke-width='2'/%3E%3C/svg%3E");
     }
   }
 }
@@ -130,9 +137,6 @@
     outline-offset: 2px;
     border-radius: 3px;
   }
-
-  /* leave room for the sticky header when focus is scrolled into view */
-  :target, [id] { scroll-margin-top: 6rem; }
 }
 
 /* ============================ layout ======================== */
@@ -177,11 +181,19 @@
 
   /* ---- header ---- */
   .site-header {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: var(--z-header);
     background: var(--colour-bg);   /* required, or content scrolls behind it */
     border-block-end: 1px solid var(--colour-border-soft);
+  }
+  /* Sticky only where there is room. On a phone the header wraps to about
+     190px, and at 400% zoom that covered 73% of the screen. */
+  @media (min-width: 48rem) and (min-height: 30rem) {
+    .site-header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: var(--z-header);
+    }
+    /* keep anything scrolled into view, focused links included, clear of it */
+    html { scroll-padding-block-start: 6rem; }
   }
   .site-header__inner {
     display: flex;
@@ -251,6 +263,9 @@
   /* ---- hero: an <img>, not a background, so it can have srcset ---- */
   .hero { display: grid; }
   .hero > * { grid-area: 1 / 1; }       /* overlap, with no positioning */
+  /* the <picture> needs a height too, or "100%" on the image means nothing and
+     the photograph stops short of the hero on a phone */
+  .hero__media picture { height: 100%; }
   .hero__media img {
     width: 100%;
     height: 100%;
@@ -281,6 +296,8 @@
     --button-fg: #ffffff;
     border-color: #ffffff;
   }
+  /* the usual dark green ring measured under 2:1 against the scrim */
+  .hero :focus-visible { outline-color: #ffffff; }
   .hero .button--ghost:hover { --button-bg: rgb(255 255 255 / 0.16); --button-fg: #ffffff; }
 
   /* ---- cards ---- */
@@ -318,6 +335,7 @@
   @container (width >= 26rem) {
     .card { flex-direction: row; }
     .card__media { flex: 0 0 11rem; }
+    .card__media picture { height: 100%; }
     .card__media img { height: 100%; aspect-ratio: auto; }
   }
   /* a card containing no image needs no reserved space */
@@ -367,7 +385,10 @@
   .field > label { font-weight: 600; }
   .field__hint { font-size: var(--step--1); color: var(--colour-text-muted); }
 
-  .field :is(input, select, textarea) {
+  /* not radios or checkboxes: appearance: none would remove the dot and the
+     tick, and nobody could see which one is chosen. :where() keeps this at
+     0,1,1, so .field select below can still add its arrow. */
+  .field :is(input:not(:where([type="radio"], [type="checkbox"])), select, textarea) {
     appearance: none;
     width: 100%;
     font-size: max(1rem, 16px);         /* iOS zooms below 16px on focus */
@@ -379,7 +400,7 @@
   .field textarea { resize: vertical; min-height: 7rem; }
   .field select {
     padding-inline-end: 2.5rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235c5c5c' stroke-width='2'/%3E%3C/svg%3E");
+    background-image: var(--select-arrow);
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     background-size: 12px 8px;
@@ -389,7 +410,19 @@
     opacity: 1;                         /* Firefox dims placeholders further */
   }
   /* :user-invalid, not :invalid — nothing is red before they have typed */
-  .field :is(input, select, textarea):user-invalid { border-color: var(--colour-error); }
+  .field :is(input:not(:where([type="radio"], [type="checkbox"])), select, textarea):user-invalid { border-color: var(--colour-error); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+  /* a notice that must be read before the thing it is about */
+  .notice {
+    max-width: 34rem;
+    padding: var(--space-3);
+    background: var(--colour-accent-soft);
+    border-inline-start: 4px solid var(--colour-accent);
+  }
+  .form__checked { display: none; }
+  .form:valid .form__checked { display: block; }
 
   .field__error { display: none; color: var(--colour-error); font-size: var(--step--1); }
   .field:has(:user-invalid) .field__error { display: flex; gap: var(--space-1); }
