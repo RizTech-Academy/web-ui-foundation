@@ -1,5 +1,17 @@
-import os
+"""Write every HTML page of the site: the head, the header, the nav and the
+footer live here once, and each page adds only its own content.
+
+    python3 build-pages.py
+
+Edit this file, never the .html files: they are overwritten.
+"""
+import os, re
 D = os.path.dirname(os.path.abspath(__file__))
+
+# The folder the site is served from. Only 404.html needs it: that page is shown
+# at whatever address was wrong, at any depth, so its links cannot be relative.
+# Change it to "/" when the site has its own domain.
+SITE_ROOT = "/web-ui-foundation/"
 
 LOGO = '''<svg viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
           <path d="M16 3c3.6 3.9 5.4 7.6 5.4 11.2 0 3.6-1.8 7.3-5.4 11.1-3.6-3.8-5.4-7.5-5.4-11.1C10.6 10.6 12.4 6.9 16 3Z" fill="currentColor"/>
@@ -10,7 +22,7 @@ LOGO = '''<svg viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="fal
 NAV = [("index.html", "Home"), ("classes.html", "Classes"),
        ("about.html", "About"), ("contact.html", "Contact")]
 
-def head(title, desc, canonical, og_image="images/hero-1200.jpg"):
+def head(title, desc, canonical, og_desc=None, og_image="images/hero-1200.jpg"):
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -23,7 +35,7 @@ def head(title, desc, canonical, og_image="images/hero-1200.jpg"):
   <link rel="stylesheet" href="styles.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="{title}">
-  <meta property="og:description" content="{desc}">
+  <meta property="og:description" content="{og_desc or desc}">
   <meta property="og:image" content="https://aarambhyoga.example/{og_image}">
   <meta property="og:url" content="https://aarambhyoga.example/{canonical}">
 </head>
@@ -63,6 +75,7 @@ FOOT = '''  </main>
   <footer class="site-footer">
     <div class="container site-footer__inner">
       <p>© 2026 Aarambh Yoga, Kothrud, Pune</p>
+      <p>A practice site for a course. The studio is invented, so please do not call or message its numbers.</p>
       <p><a href="contact.html">Contact</a> · <a href="tel:+912025431987">020 2543 1987</a></p>
     </div>
   </footer>
@@ -70,11 +83,132 @@ FOOT = '''  </main>
 </html>
 '''
 
-def page(filename, title, desc, body, current=None):
-    html = head(title, desc, filename) + nav(current or filename) + after_nav() + body + FOOT
+def absolute(html):
+    """Turn every relative href and src into one that starts at SITE_ROOT."""
+    return re.sub(r'(href|src)="(?!https?:|tel:|mailto:|#|/)', rf'\1="{SITE_ROOT}', html)
+
+def page(filename, title, desc, body, canonical=None, og_desc=None):
+    canonical = filename if canonical is None else canonical
+    html = head(title, desc, canonical, og_desc) + nav(filename) + after_nav() + body + FOOT
+    if filename == "404.html":
+        html = absolute(html)
     with open(os.path.join(D, filename), "w", encoding="utf-8") as f:
         f.write(html)
     return filename, len(html)
+
+# ------------------------------------------------------------------ home
+HOME_BODY = '''    <section class="hero">
+      <div class="hero__media">
+        <picture>
+          <source
+            type="image/webp"
+            srcset="images/hero-400.webp 400w, images/hero-800.webp 800w, images/hero-1200.webp 1200w, images/hero-2000.webp 2000w"
+            sizes="100vw">
+          <img
+            src="images/hero-1200.jpg"
+            srcset="images/hero-400.jpg 400w, images/hero-800.jpg 800w, images/hero-1200.jpg 1200w, images/hero-2000.jpg 2000w"
+            sizes="100vw"
+            alt=""
+            width="1200" height="675"
+            fetchpriority="high">
+        </picture>
+      </div>
+      <div class="hero__scrim"></div>
+      <div class="hero__body">
+        <div class="container">
+          <p class="eyebrow eyebrow--on-image">Kothrud, Pune</p>
+          <h1>Yoga that starts where you are</h1>
+          <p>A small studio with small classes. Morning and evening hatha, vinyasa and pranayama, for complete beginners upwards.</p>
+          <div class="hero__actions">
+            <a class="button" href="contact.html">Book a free class</a>
+            <a class="button button--ghost" href="classes.html">See the timetable</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container stack">
+        <h2>What we teach</h2>
+        <p class="prose">Three kinds of class, each running several times a week. If you have never done yoga before, start with hatha — it is slower, and the teacher will talk you through every posture.</p>
+
+        <ul class="grid-auto" role="list">
+          <li>
+            <article class="card">
+              <div class="card__media">
+                <picture>
+                  <source type="image/webp" srcset="images/class-hatha-400.webp 400w, images/class-hatha-800.webp 800w" sizes="(min-width: 48rem) 22rem, 100vw">
+                  <img src="images/class-hatha-800.jpg" srcset="images/class-hatha-400.jpg 400w, images/class-hatha-800.jpg 800w" sizes="(min-width: 48rem) 22rem, 100vw" alt="A class holding triangle pose on grey mats, in a studio with windows down one wall" width="800" height="533" loading="lazy">
+                </picture>
+              </div>
+              <div class="card__body">
+                <h3 class="card__title">Hatha</h3>
+                <p>Slow, held postures with time to breathe and adjust. The place to begin.</p>
+                <p class="card__meta">60 minutes · all levels</p>
+              </div>
+            </article>
+          </li>
+          <li>
+            <article class="card">
+              <div class="card__media">
+                <picture>
+                  <source type="image/webp" srcset="images/class-vinyasa-400.webp 400w, images/class-vinyasa-800.webp 800w" sizes="(min-width: 48rem) 22rem, 100vw">
+                  <img src="images/class-vinyasa-800.jpg" srcset="images/class-vinyasa-400.jpg 400w, images/class-vinyasa-800.jpg 800w" sizes="(min-width: 48rem) 22rem, 100vw" alt="Three people lying forward on their mats, arms stretched out, partway through a sequence" width="800" height="533" loading="lazy">
+                </picture>
+              </div>
+              <div class="card__body">
+                <h3 class="card__title">Vinyasa</h3>
+                <p>Postures linked into a continuous sequence, matched to the breath.</p>
+                <p class="card__meta">60 minutes · some experience helps</p>
+              </div>
+            </article>
+          </li>
+          <li>
+            <article class="card">
+              <div class="card__media">
+                <picture>
+                  <source type="image/webp" srcset="images/class-pranayama-400.webp 400w, images/class-pranayama-800.webp 800w" sizes="(min-width: 48rem) 22rem, 100vw">
+                  <img src="images/class-pranayama-800.jpg" srcset="images/class-pranayama-400.jpg 400w, images/class-pranayama-800.jpg 800w" sizes="(min-width: 48rem) 22rem, 100vw" alt="A woman sitting upright and still, breathing, with trees behind her" width="800" height="533" loading="lazy">
+                </picture>
+              </div>
+              <div class="card__body">
+                <h3 class="card__title">Pranayama</h3>
+                <p>Seated breathing practice. No flexibility required, and no mat needed.</p>
+                <p class="card__meta">40 minutes · all levels</p>
+              </div>
+            </article>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section--surface">
+      <div class="container stack">
+        <h2>When we are open</h2>
+        <dl class="hours prose">
+          <div><dt>Monday to Friday</dt><dd>6:00 – 10:00, 17:00 – 20:00</dd></div>
+          <div><dt>Saturday</dt><dd>7:00 – 11:00</dd></div>
+          <div><dt>Sunday</dt><dd>Closed</dd></div>
+        </dl>
+        <p class="prose">Classes run at fixed times within those hours. The <a href="classes.html">timetable</a> has the detail.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container stack">
+        <h2>Where to find us</h2>
+        <p class="prose">
+          Aarambh Yoga<br>
+          Second floor, Shivneri Building<br>
+          Karve Road, Kothrud, Pune 411038
+        </p>
+        <p><a href="tel:+912025431987">020 2543 1987</a> · <a href="https://wa.me/919876543210">WhatsApp us</a></p>
+        <a class="map-link" href="https://www.openstreetmap.org/search?query=Karve%20Road%20Kothrud%20Pune">
+          <img src="images/map-kothrud-800.jpg" alt="Aarambh Yoga on Karve Road, Kothrud, Pune — open in OpenStreetMap" width="800" height="500" loading="lazy">
+        </a>
+      </div>
+    </section>
+'''
 
 # ------------------------------------------------------------------ classes
 CLASSES_BODY = '''    <section class="section">
@@ -82,9 +216,9 @@ CLASSES_BODY = '''    <section class="section">
         <h1>Classes and timetable</h1>
         <p class="prose">Every class is capped at twelve people. Drop in for any of them, or book ahead if you would rather be sure of a mat.</p>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="timetable-caption">
           <table class="timetable">
-            <caption>Weekly class timetable, from 1 October 2026</caption>
+            <caption id="timetable-caption">Weekly class timetable, from 1 October 2026</caption>
             <thead>
               <tr>
                 <th scope="col">Time</th>
@@ -161,7 +295,7 @@ ABOUT_BODY = '''    <section class="section">
         </figure>
 
         <h2>Who teaches</h2>
-        <ul class="grid-auto">
+        <ul class="grid-auto" role="list">
           <li>
             <article class="card">
               <div class="card__media">
@@ -204,9 +338,19 @@ ABOUT_BODY = '''    <section class="section">
 CONTACT_BODY = '''    <section class="section">
       <div class="container stack">
         <h1>Book a free class</h1>
-        <p class="prose">Fill this in and we will message you back to confirm a time. Your first class is free, whichever one you choose.</p>
+        <p class="prose">Your first class is free, whichever one you choose. Message or call us, and we will confirm a time.</p>
+        <p class="actions">
+          <a class="button" href="https://wa.me/919876543210?text=Hello%2C%20I%20would%20like%20to%20book%20a%20free%20first%20class.%20My%20name%20is%20">Book on WhatsApp</a>
+          <a class="button button--ghost" href="tel:+912025431987">Call 020 2543 1987</a>
+        </p>
 
-        <form class="form" action="https://example.invalid/enquiry" method="post">
+        <h2 id="form">The enquiry form</h2>
+        <p class="notice"><strong>This form is a demonstration.</strong> It checks your answers, but it is not connected to anything and sends nothing. The WhatsApp and phone buttons show how a real studio would take bookings.</p>
+
+        <!-- method="dialog" outside a dialog runs the browser's checks and then
+             stops, so nothing typed here leaves the page. To connect the form,
+             use method="post" and the address of whatever will receive it. -->
+        <form class="form" method="dialog">
           <div class="field">
             <label for="name">Your name</label>
             <input type="text" id="name" name="name" autocomplete="name" required>
@@ -261,8 +405,9 @@ CONTACT_BODY = '''    <section class="section">
             <span>It is fine to reply on WhatsApp</span>
           </label>
 
+          <p class="form__checked">Every answer passes. A connected form would now send them; this one stops here.</p>
           <div>
-            <button class="button" type="submit">Send enquiry</button>
+            <button class="button" type="submit">Check my answers</button>
           </div>
         </form>
 
@@ -300,18 +445,22 @@ NOTFOUND_BODY = '''    <section class="section">
 '''
 
 made = [
+  page("index.html", "Aarambh Yoga — Hatha and vinyasa classes in Kothrud, Pune",
+       "A small yoga studio in Kothrud, Pune. Morning and evening hatha, vinyasa and pranayama classes for complete beginners upwards. First class free.",
+       HOME_BODY, canonical="",
+       og_desc="Morning and evening classes for complete beginners upwards. First class free."),
   page("classes.html", "Classes and timetable — Aarambh Yoga",
        "The weekly timetable for hatha, vinyasa and pranayama classes at Aarambh Yoga, Kothrud, Pune. Fees, and what to bring to your first class.",
        CLASSES_BODY),
   page("about.html", "About the studio — Aarambh Yoga",
        "A small yoga studio on Karve Road, Kothrud, open since 2019. Meet the two teachers, and what to expect if you have never done yoga before.",
-       ABOUT_BODY, current="about.html"),
+       ABOUT_BODY),
   page("contact.html", "Book a free class — Aarambh Yoga",
        "Book your first class at Aarambh Yoga in Kothrud, Pune. Your first class is free. Phone, WhatsApp and the studio address.",
-       CONTACT_BODY, current="contact.html"),
+       CONTACT_BODY),
   page("404.html", "Page not found — Aarambh Yoga",
        "That page could not be found. Here is everything on the Aarambh Yoga site.",
-       NOTFOUND_BODY, current="none"),
+       NOTFOUND_BODY),
 ]
 for n, size in made:
     print(f"{n:16s} {size:6d} bytes")

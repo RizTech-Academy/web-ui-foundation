@@ -37,18 +37,36 @@ python3 -m http.server 5601 --bind 0.0.0.0
 index.html        home: hero, the three class types, hours, location
 classes.html      the weekly timetable, what to bring, fees
 about.html        the studio and the two teachers
-contact.html      the booking form
+contact.html      how to book, and a demonstration form
 404.html          a not-found page with the full navigation on it
 styles.css        one file, in cascade layers
 images/           JPEG and WebP at several widths, plus SVG
-build-pages.py    regenerates the shared header and footer across the pages
+build-pages.py    writes all five pages from one header, nav and footer
 fetch-photos.py   re-downloads the photographs and cuts them to size
 make-images.py    regenerates the one remaining generated image, the map
 make-webp.sh      makes a WebP beside every JPEG
 ```
 
-`build-pages.py` exists because a static site has no includes, and four copies of
-a header drift apart. Edit the Python, not the four HTML files.
+`build-pages.py` exists because a static site has no includes, and five copies of
+a header drift apart. Edit the Python, not the HTML files, then run
+`python3 build-pages.py`.
+
+`404.html` is the only page whose links start at the root. GitHub Pages shows it at
+whatever address was wrong, at any depth, so a relative link would break there.
+The prefix is `SITE_ROOT` in `build-pages.py`. Set it to `/` if you serve the site
+from its own domain, or while you test the 404 page on localhost.
+
+## The booking form does not send
+
+There is no server behind this site, so nothing can receive a form. The page says
+so, and books through a WhatsApp link and a phone link instead. The form stays as
+a validation example: `method="dialog"` outside a dialog runs the browser's checks
+and then stops. To connect it, use `method="post"` and put the address of a form
+service, or of your own application, in `action`. Then remove the notice.
+
+The studio is invented. GitHub Pages is fine for a demonstration like this one, but
+its terms do not allow running an online business on it, so host a real studio's
+site somewhere that does.
 
 ## What it demonstrates, by module
 
@@ -57,34 +75,39 @@ a header drift apart. Edit the Python, not the four HTML files.
 | 1 HTML | landmarks, a real `<table>` with `scope` and `<caption>`, a labelled form, `tel:` and `wa.me` links |
 | 2 CSS | cascade layers, two-layer colour tokens, `#767676` borders, `system-ui` |
 | 3 Layout | `auto-fit` card grids, a hero built from overlapping grid items, `margin-inline-end: auto` |
-| 4 Responsive | `clamp()` type with a `rem` term, `srcset`/`sizes`, dark mode, reduced motion |
+| 4 Responsive | `clamp()` type with a `rem` term, `srcset`/`sizes`, dark mode, reduced motion, container queries on the cards |
 | 5 Accessibility | skip link, `:focus-visible`, `aria-current`, `alt` that replaces the image |
-| 6 Modern CSS | container queries on the cards, `:has()` for form errors, `accent-color` |
+| 6 Modern CSS | `:has()` for form errors, `accent-color` |
 | 7 Best practices | one class per rule, no ids, no `!important` outside the motion safety net |
 
 ## Measured
 
-On the home page of the **deployed** site, at 1280px wide with an empty cache:
+The home page with an empty cache, served locally with gzip from a
+`/web-ui-foundation/` folder, at 1280px wide on an ordinary screen:
 
 ```
-Requests           4         (8 after scrolling to the cards and the map)
-Transferred        87.4 KB   (187.8 KB after that scroll)
+Requests           6         (7 after scrolling to the map)
+Transferred        133 KB    (141 KB after that scroll)
 Largest transfer   hero-2000.webp, 80.0 KB
-Stylesheet         15.6 KB, 4.8 KB gzipped on the wire
+Stylesheet         17.2 KB, 5.3 KB gzipped on the wire
 Heaviest file      hero-2000.jpg, 171 KB — the WebP is what actually ships
 Contrast           every text element passes AA in both light and dark mode
-Keyboard           16 stops, all with a visible ring, order matches the page
+Keyboard           15 stops, all with a visible ring, order matches the page
 320px              no horizontal scroll; the timetable scrolls inside its wrapper
 ```
 
-Both figures sit well inside the 500 KB and 20-request budget the course teaches,
+On a high-density laptop screen it is 181 KB, and on a 375px high-density phone
+124 KB. The deployed site differs by a little, because the host adds its own headers
+and the browser also asks for the favicon.
+
+The figures sit well inside the 500 KB and 20-request budget the course teaches,
 with the photographs costing roughly five times what the old generated
 placeholders did. That is the honest price of real imagery, and it is still a
 light page.
 
 The hero text was measured against the **composited image and gradient**, pixel by
 pixel, not against an assumed background. The worst pixel under any hero text is
-5.03:1, under the eyebrow at 320px, where `object-fit: cover` brings the bright
+5.33:1, under the headline at 375px, where `object-fit: cover` brings the bright
 window behind the text; the scrim's weak end stays at `0.55` because of it.
 
 ## About the images
